@@ -16,7 +16,7 @@
  ********************************************************************************/
 
 import server from '@cocreate/cluster';
-import { security } from '@cocreate/utils';
+import { kms } from '@cocreate/kms/server';
 
 // Internal cache for client tokens and key pairs
 const newKeyMap = new Map();
@@ -51,7 +51,7 @@ export function publicKey(data) {
     let subscription = subscriptions.get(data.clientId);
     if (!subscription) {
         // Generates native NIST P-256 VAPID key pairs using Universal Security Engine
-        const keyPair = security.generateVapidKeys();
+        const keyPair = kms.generateVapidKeys();
         subscription = {
             publicKey: keyPair.publicKey,
             privateKey: keyPair.privateKey
@@ -66,7 +66,7 @@ export function publicKey(data) {
 }
 
 /**
- * Generates VAPID headers and signed JWT token using security engine primitives.
+ * Generates VAPID headers and a signed JWT token using KMS primitives.
  * Constructs an ES256-signed JWT for web push server authorization.
  * @private
  * @environment server
@@ -80,8 +80,8 @@ function createVapidHeaders(endpoint, vapidDetails) {
         origin = endpoint;
     }
 
-    // Leverage high-level security.createVapidToken composer
-    const authHeader = security.createVapidToken({
+    // Use the KMS VAPID token helper.
+    const authHeader = kms.createVapidToken({
         audience: origin,
         subject: vapidDetails.subject || 'mailto:contact@CoCreateJS.com',
         publicKey: vapidDetails.publicKey
