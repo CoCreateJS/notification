@@ -28,13 +28,13 @@ const subscriptions = new Map();
  * @environment server
  */
 export function addUser(data) {
-    if (server && server.crud) {
-        server.crud.send({
+    if (server && server.db) {
+        server.db.execute({
             method: 'object.update',
             host: data.host,
             array: 'clients',
+            filter: { query: { _id: data.clientId }, limit: 1 },
             object: {
-                _id: data.clientId,
                 user_id: data.user_id
             },
             organization_id: data.organization_id
@@ -114,14 +114,13 @@ export async function subscription(data) {
         if (newKeys) {
             newKeys = { ...newKeys, ...data.subscription };
         } else {
-            if (server && server.crud) {
-                newKeys = await server.crud.send({
+            if (server && server.db) {
+                newKeys = await server.db.execute({
                     method: 'object.read',
                     host: data.host,
                     array: 'clients',
-                    object: {
-                        _id: data.clientId
-                    }
+                    organization_id: data.organization_id,
+                    filter: { query: { _id: data.clientId }, limit: 1 }
                 });
                 if (newKeys && newKeys.object && newKeys.object[0]) {
                     newKeys = newKeys.object[0];
@@ -136,7 +135,7 @@ export async function subscription(data) {
         }
     }
 
-    if (newKeys && server && server.crud) {
+    if (newKeys && server && server.db) {
         const vapidDetails = {
             subject: 'mailto:contact@CoCreateJS.com',
             publicKey: newKeys.publicKey,
@@ -146,12 +145,13 @@ export async function subscription(data) {
         // Generates VAPID JWT signature and headers using Universal Security Engine
         const vapidResult = createVapidHeaders(data.subscription.endpoint, vapidDetails);
 
-        server.crud.send({
+        server.db.execute({
             method: 'object.update',
             host: data.host,
             array: 'clients',
+            organization_id: data.organization_id,
+            filter: { query: { _id: data.clientId }, limit: 1 },
             object: {
-                _id: data.clientId,
                 ...data.subscription,
                 ...newKeys,
                 jwt: vapidResult.jwt,
@@ -176,7 +176,7 @@ export async function send(data) {
  * @environment server
  */
 export function init() {
-    if (server && server.isInitialized && server.crud && server.on) {
+    if (server && server.isInitialized && server.db && server.on) {
         server.on('notification.publicKey', (data) => publicKey(data));
         server.on('notification.subscription', (data) => subscription(data));
         server.on('notification.send', (data) => send(data));
