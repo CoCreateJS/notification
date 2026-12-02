@@ -35,9 +35,9 @@ export function addUser(data) {
             array: 'clients',
             filter: { query: { _id: data.clientId }, limit: 1 },
             object: {
-                user_id: data.user_id
+                userId: data.userId
             },
-            organization_id: data.organization_id
+            organizationId: data.organizationId
         });
     }
 }
@@ -119,7 +119,7 @@ export async function subscription(data) {
                     method: 'db.object.read',
                     host: data.host,
                     array: 'clients',
-                    organization_id: data.organization_id,
+                    organizationId: data.organizationId,
                     filter: { query: { _id: data.clientId }, limit: 1 }
                 });
                 if (newKeys && newKeys.object && newKeys.object[0]) {
@@ -149,7 +149,7 @@ export async function subscription(data) {
             method: 'db.object.update',
             host: data.host,
             array: 'clients',
-            organization_id: data.organization_id,
+            organizationId: data.organizationId,
             filter: { query: { _id: data.clientId }, limit: 1 },
             object: {
                 ...data.subscription,
