@@ -1,13 +1,16 @@
-const path = require("path");
-const MiniCssExtractPlugin = require("mini-css-extract-plugin");
-const { EsbuildPlugin } = require("esbuild-loader");
-const { FileUploader } = require("@cocreate/webpack");
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import MiniCssExtractPlugin from "mini-css-extract-plugin";
+import { EsbuildPlugin } from "esbuild-loader";
+import webpackTools from "@cocreate/webpack";
+const { FileUploader } = webpackTools;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-module.exports = async (env, argv) => {
+export default async (env, argv) => {
 	const isProduction = argv && argv.mode === "production";
 	const config = {
 		entry: {
-			"CoCreate-notification": "./src/index.js"
+			"CoCreate-notification": "./src/client/index.js"
 		},
 		output: {
 			path: path.resolve(__dirname, "dist"),

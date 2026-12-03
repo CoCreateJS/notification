@@ -23,7 +23,8 @@
   "scripts": {
     "start": "webpack --config webpack.config.js",
     "build": "webpack --mode=production --config webpack.config.js",
-    "dev": "webpack --config webpack.config.js --watch"
+    "dev": "webpack --config webpack.config.js --watch",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -40,20 +41,31 @@
     "url": "https://github.com/sponsors/CoCreateJS"
   },
   "type": "module",
-  "main": "./src/server.js",
-  "browser": "./src/client.js",
+  "main": "./src/server/index.js",
+  "browser": "./src/client/index.js",
   "exports": {
     ".": {
-      "node": "./src/server.js",
-      "deno": "./src/server.js",
-      "browser": "./src/client.js",
-      "default": "./src/server.js"
-    }
+      "browser": "./src/client/index.js",
+      "node": "./src/server/index.js",
+      "deno": "./src/server/index.js",
+      "default": "./src/client/index.js"
+    },
+    "./client": "./src/client/index.js",
+    "./server": "./src/server/index.js",
+    "./service-worker": "./src/client/service-worker.js"
   },
   "dependencies": {
     "@cocreate/actions": "^2.0.1",
-    "@cocreate/cluster": "^3.0.0",
+    "@cocreate/local-storage": "^2.0.2",
     "@cocreate/socket": "^3.0.0",
-    "@cocreate/kms": "^1.1.0"
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cocreate/webpack": "^2",
+    "css-loader": "^7",
+    "esbuild-loader": "^4",
+    "mini-css-extract-plugin": "^2",
+    "webpack": "^5",
+    "webpack-cli": "^6"
   }
 }

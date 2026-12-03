@@ -11,6 +11,63 @@ Simple HTML5 & JavaScript component add, update & remove values in element's not
 
 ![CoCreate-notification](https://cdn.CoCreateJS.com/docs/CoCreate-notification.gif)
 
+## Browser and service worker
+
+The browser exports `native`, `push` and `badge` from `@cocreate/notification/client`. The main package resolves to that entry in browser builds and to the server API in Node.js.
+
+```js
+import { native, push, badge } from "@cocreate/notification/client";
+
+// Call permission requests from a user interaction.
+if (await native.requestPermission() === "granted") {
+    await native.show({
+        title: "Download complete",
+        body: "Your file is ready.",
+        data: { url: "/downloads" }
+    }, { persistent: true });
+}
+```
+
+Use `native.show(content, { onClick, onClose })` for a page notification and call `close()` on the returned notification to dismiss it. Persistent notifications can use `actions` and be dismissed with `native.dismiss(tag, registration)`. The worker broadcasts `notification.click` and `notification.close` details to pages. Use `data.url` and `data.actionUrls` for same-origin navigation. Clicking or closing a notification leaves its seen state to the application.
+
+`push` exposes support detection, permission state, subscription lookup, serialization, renewal, synchronization and unsubscription. The existing `notification.subscribe` and `notification.unsubscribe` actions use the CoCreate socket API. The page reconciles existing subscriptions and opt-in state on reconnect, focus and worker changes. Subscription renewal compares the browser's VAPID public key and expiration with the current managed key.
+
+`badge.setBadge(count)`, `badge.clearBadge()` and `badge.refreshBadge(send)` use the browser's Badging API where available. Pages refresh the authenticated recipient's unseen count after notification CRUD broadcasts, on reconnect and while visible. Received push payloads also carry the count computed at submission time.
+
+### Compose a worker
+
+The shared CoCreate Service Worker build includes these handlers. To compose your own worker, bundle:
+
+```js
+import { installNotificationWorker } from "@cocreate/notification/service-worker";
+installNotificationWorker(self);
+```
+
+Use CoCreate Service Worker to register the bundled script. The notification worker owns display, badge updates, subscription changes and interaction routing. A custom worker can supply `syncSubscription({ subscription, previous })` to synchronize changes through its authenticated transport when no page is open. With the default socket integration, subscription changes reconcile when a connected app page is available. An optional `onInteraction(details)` callback can return `true` to handle navigation itself.
+
+## Server processing
+
+The server calls `await notification.init(server)`. Set the same base `notification.processor` on the deployment's instances to identify the sole processor. Use the designated node's unique `server.id` and its logical worker ID. Workers on every node continue to serve subscription requests. Set `notification.enabled` to `false` to pause processing.
+
+```js
+notification: {
+    processor: { serverId: "your-server-id", workerId: 1 },
+    interval: 300000,
+    retention: { seen: 2592000000, unseen: 7776000000 },
+    push: { retry: { attempts: 3, delay: 60000, strategy: "exponential" } },
+    email: { retry: { attempts: 5, delay: 300000, strategy: "exponential" } },
+    sms: { retry: { attempts: 2, delay: 60000, strategy: "fixed" } }
+}
+```
+
+Initialization reads `server.config.get("notification")`. The designated worker overlays `server.config.query("notification")` before each cycle. Ownership comes from base configuration. To move ownership to another node, stop the existing processor first and then start the replacement. A processing attempt is eligible for recovery two minutes after it was recorded. A timeout or crash after a gateway accepted a request but before CoCreateDB saved the result can lead to another submission.
+
+The processor uses the platform database and organization host mappings to find the `notifications` arrays, including when recipients are offline. Each record represents one object and recipient. It includes `uuid`, `userId`, the activity reference (`execute`, `appId`, `array`, and `object.uuid`), `seen.on`, and `created.on`. A channel is requested by including its object with `status: "pending"`, `attempts: 0`, `on: null`, and `next: null`. Use ISO timestamps for dates. The application creates records and sets the seen state.
+
+Push reads the recipient's saved client subscriptions and uses each subscription's exact VAPID version through KMS. A successful push means the gateway accepted the request. A cycle retains client acceptance state across retries and clears expired subscriptions when the gateway returns 404 or 410. Push payloads carry the notification UUID, any separate object reference, browser presentation properties and the current unseen count. Content records can set presentation fields directly. Reference records can inherit fields from the recipient-authorized app and object. Use `push.presentation` for defaults, `push.apps[appId]` for per-app defaults, and `push.workflow` or `push.apps[appId].workflow` for a trusted server-side presentation workflow. The workflow receives `notificationId`, `reference` and `presentation`, and may return an updated `presentation` object. Set `push.subject` to override the tenant HTTPS URL as the VAPID contact URI, or supply `push.allowedOrigins` to change the default HTTPS origins for FCM, Mozilla, and Apple.
+
+Each enabled delivery handler reads a bounded batch of pending work and due retries. `attempts` is the total number of tries, including the first. `on` is the last attempt or completion date, and `next` is the retry date or recovery deadline. Email and SMS are reserved handler slots and their states stay unchanged during delivery processing. Retention expires outstanding work before removing eligible records in bounded batches. It uses `seen.on` for seen records and `created.on` for unseen records. Set either retention duration to `null` to disable that policy.
+
 ## [Docs & Demo](https://CoCreateJS.com/docs/notification)
 
 For a complete guide and working demo refer to the [doumentation](https://CoCreateJS.com/docs/notification)
