@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { db, pages } from './database.js';
+import { merge } from './config.js';
 import { deliverPush } from './push.js';
 
 const defaults = {
@@ -17,36 +19,6 @@ const maxTimer = 2_147_483_647;
 const iso = (time = Date.now()) => new Date(time).toISOString();
 const absent = field => ({ $or: [{ [field]: null }, { [field]: { $exists: false } }] });
 const order = [{ key: 'uuid', direction: 'asc' }];
-
-function merge(base, override = {}) {
-    const merged = { ...base };
-    for (const [key, value] of Object.entries(override ?? {})) {
-        merged[key] = value && typeof value === 'object' && !Array.isArray(value)
-            ? merge(base?.[key], value)
-            : value;
-    }
-    return merged;
-}
-
-async function db(server, scope, array, operation, fields) {
-    const response = await server.db.execute({ ...scope, array, execute: `db.object.${operation}`, ...fields });
-    const errors = [].concat(response?.error ?? []);
-    if (!response || response.success === false || errors.length)
-        throw new Error(`[@cocreate/notification] ${array} ${operation}: ${errors.join('; ') || 'No response'}`);
-    return response.object ?? [];
-}
-
-async function* pages(read, array, query) {
-    let after;
-    for (;;) {
-        const filter = { limit: batch, sort: order, query: after ? { $and: [query, { uuid: { $gt: after } }] } : query };
-        const records = await read(array, 'read', { filter });
-        if (!records.length) return;
-        yield records;
-        if (records.length < batch) return;
-        after = records.at(-1).uuid;
-    }
-}
 
 async function* scopes(server) {
     const organizationId = server.organizationId ?? server.uuid;
@@ -125,6 +97,12 @@ async function applyRetention(read, retention, signal) {
             updates[`${channel}.status`] = 'expired';
             updates[`${channel}.on`] = now;
             updates[`${channel}.next`] = null;
+            if (channel === 'push' && Array.isArray(record.push.clients)) {
+                updates['push.clients'] = record.push.clients.map(target =>
+                    ['pending', 'retry', 'processing'].includes(target.status)
+                        ? { ...target, status: 'expired', next: null }
+                        : target);
+            }
         }
         if (Object.keys(updates).length && !(await update(read, record.uuid, query, updates)).length) continue;
         await read('notifications', 'delete', {
@@ -145,8 +123,20 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     const retention = retentionQuery(config.retention, Date.parse(now));
     const eligible = retention ? { $and: [available, { $nor: [retention] }] } : available;
     if (attempts >= limit) {
+        const targets = previous.clients;
+        const accepted = Array.isArray(targets) && targets.some(target => target.status === 'delivered');
+        let status = 'failed';
+        const changes = {};
+        if (Array.isArray(targets)) {
+            if (accepted) status = previous.delivery === 'any' || targets.every(target => target.status === 'delivered')
+                ? 'delivered' : 'partial';
+            changes[`${channel}.clients`] = targets.map(target =>
+                ['pending', 'retry', 'processing'].includes(target.status)
+                    ? { ...target, status: status === 'delivered' ? 'skipped' : 'failed', next: null }
+                    : target);
+        }
         await update(read, record.uuid, eligible, {
-            [`${channel}.status`]: 'failed', [`${channel}.on`]: now, [`${channel}.next`]: null
+            ...changes, [`${channel}.status`]: status, [`${channel}.on`]: now, [`${channel}.next`]: null
         }, { [`${channel}.attemptId`]: true });
         return;
     }
@@ -160,12 +150,22 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     if (claimed?.[channel]?.attemptId !== attemptId) return;
 
     const owns = { [`${channel}.attemptId`]: attemptId, [`${channel}.status`]: 'processing' };
-    let delivered = false;
+    const delay = Number.isFinite(retry.delay) && retry.delay >= 0 ? retry.delay : defaults[channel].retry.delay;
+    const factor = retry.strategy === 'exponential' ? 2 ** Math.min(attempts, 31) : 1;
+    const backoff = Math.min(maxTimer, delay * factor);
+    const retryAt = attempts + 1 < limit ? iso(Date.parse(now) + backoff) : null;
+
+    let result = false;
     try {
         const attemptSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
-        delivered = await handler({
+        result = await handler({
             scope, notification: claimed, options: config[channel], signal: attemptSignal,
-            read, pages: (array, query) => pages(read, array, query),
+            read, pages: (array, query) => pages(read, array, query), retryAt,
+            async saveTargets(targets) {
+                attemptSignal.throwIfAborted();
+                if (!(await update(read, record.uuid, owns, { 'push.clients': targets })).length)
+                    throw new Error('Notification attempt is no longer active.');
+            },
             async saveAccepted(accepted) {
                 attemptSignal.throwIfAborted();
                 if (!(await update(read, record.uuid, owns, { [`${channel}.accepted`]: accepted })).length)
@@ -178,14 +178,13 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     }
 
     const finished = Date.now();
-    const delay = Number.isFinite(retry.delay) && retry.delay >= 0 ? retry.delay : defaults[channel].retry.delay;
-    const factor = retry.strategy === 'exponential' ? 2 ** Math.min(attempts, 31) : 1;
-    const backoff = Math.min(maxTimer, delay * factor);
-    const status = delivered ? 'delivered' : attempts + 1 >= limit ? 'failed' : 'retry';
+    const unfinishedTargets = result === false && Array.isArray(previous.clients);
+    const status = typeof result === 'string' ? result : result ? 'delivered' : retryAt || unfinishedTargets ? 'retry' : 'failed';
+    const next = status === 'retry' ? iso(finished + backoff) : null;
     await update(read, record.uuid, owns, {
         [`${channel}.status`]: status,
         [`${channel}.on`]: iso(finished),
-        [`${channel}.next`]: status === 'retry' ? iso(finished + backoff) : null
+        [`${channel}.next`]: status === 'retry' && Array.isArray(previous.clients) ? retryAt ?? next : next
     }, { [`${channel}.attemptId`]: true });
 }
 

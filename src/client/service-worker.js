@@ -21,15 +21,23 @@ export function installNotificationWorker(worker = globalThis, {
         let payload;
         try { payload = event.data?.json(); } catch { return; }
         if (payload?.type !== 'notification') return;
-        const { notificationId, reference, unseen, ...content } = payload;
+        const { notificationId, reference, unseen, badgeCount = unseen, foreground, ...content } = payload;
         event.waitUntil(Promise.all([
-            show({
-                ...content, tag: content.tag ?? notificationId,
-                data: { ...content.data, notificationId, reference, coCreateNotification: true }
-            }, { registration: worker.registration, platform: worker }),
+            (async () => {
+                if (foreground === false) {
+                    const windows = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true });
+                    const prefix = worker.registration.scope;
+                    if (windows.some(window => window.visibilityState === 'visible' && window.focused &&
+                        (!prefix || window.url?.startsWith(prefix)))) return;
+                }
+                await show({
+                    ...content, dir: content.dir ?? 'auto', tag: content.tag ?? notificationId,
+                    data: { ...content.data, notificationId, reference, coCreateNotification: true }
+                }, { registration: worker.registration, platform: worker });
+            })(),
             (async () => {
                 try {
-                    if (Number.isSafeInteger(unseen) && unseen >= 0) await setBadge(unseen, worker.navigator);
+                    if (Number.isSafeInteger(badgeCount) && badgeCount >= 0) await setBadge(badgeCount, worker.navigator);
                 } finally {
                     await broadcast({ type: 'notification.refresh' });
                 }

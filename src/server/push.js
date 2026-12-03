@@ -1,4 +1,5 @@
 import { encrypt } from 'web-push';
+import { clientUser } from './create.js';
 import { resolvePayload } from './payload.js';
 
 const allowedOrigins = [
@@ -38,7 +39,73 @@ async function sendPush(server, client, scope, payload, options, signal) {
     return response.status;
 }
 
-export async function deliverPush(server, { scope, notification, options = {}, signal, read, pages, saveAccepted }) {
+async function submit(server, client, scope, notification, options, signal, read, target) {
+    const payload = JSON.stringify(await resolvePayload(server, scope, notification, options, target));
+    if (Buffer.byteLength(payload) > 3993) throw new Error('Notification payload exceeds the Web Push size limit.');
+    const status = Number.isFinite(client.expirationTime) && client.expirationTime <= Date.now()
+        ? 410 : await sendPush(server, client, scope, payload, options, signal);
+    if (status === 404 || status === 410) {
+        await read('clients', 'update', {
+            filter: { query: { endpoint: client.endpoint, vapidKeyId: client.vapidKeyId }, limit: 1 },
+            object: { uuid: client.uuid, $update: { $unset: subscriptionFields } }
+        });
+        return 'failed';
+    }
+    if (status >= 200 && status < 300) return 'delivered';
+    console.error(`[@cocreate/notification] Push provider returned ${status} for client ${client.uuid}.`);
+    return 'retry';
+}
+
+async function deliverTargets(server, { scope, notification, options, signal, read, saveTargets, retryAt }) {
+    const targets = notification.push.clients;
+    const any = notification.push.delivery === 'any';
+    let accepted = targets.some(target => target.status === 'delivered');
+    for (const target of targets) {
+        signal.throwIfAborted();
+        if (!['pending', 'retry', 'processing'].includes(target.status)) continue;
+        if (any && accepted) {
+            Object.assign(target, { status: 'skipped', next: null });
+        } else {
+            const [client] = await read('clients', 'read', {
+                filter: { query: { uuid: target.clientId }, limit: 1 }
+            });
+            const userId = client && clientUser(client);
+            const associated = notification.userId ? userId === notification.userId :
+                !userId && target.clientId === notification.clientId;
+            let status = 'failed';
+            if (associated && client?.endpoint && client.vapidKeyId && client.keys?.p256dh && client.keys?.auth) {
+                try {
+                    status = await submit(server, client, scope, notification, options, signal, read, target);
+                } catch (error) {
+                    signal.throwIfAborted();
+                    status = 'retry';
+                    console.error(`[@cocreate/notification] Push failed for client ${target.clientId}:`, error.message);
+                }
+                target.attempts = (target.attempts ?? 0) + 1;
+                target.on = new Date().toISOString();
+            }
+            if (status === 'retry' && !retryAt) status = 'failed';
+            Object.assign(target, { status, next: status === 'retry' ? retryAt : null });
+            accepted ||= status === 'delivered';
+        }
+        await saveTargets(targets);
+    }
+
+    if (any && accepted) {
+        for (const target of targets) {
+            if (target.status === 'retry') Object.assign(target, { status: 'skipped', next: null });
+        }
+        await saveTargets(targets);
+        return 'delivered';
+    }
+    if (targets.some(target => target.status === 'retry')) return 'retry';
+    if (!accepted) return 'failed';
+    return targets.every(target => target.status === 'delivered') ? 'delivered' : 'partial';
+}
+
+export async function deliverPush(server, input) {
+    const { scope, notification, options = {}, signal, read, pages, saveAccepted } = input;
+    if (Array.isArray(notification.push.clients)) return deliverTargets(server, { ...input, options });
     if (!notification.userId) throw new Error('Notification recipient userId is required.');
     const payload = JSON.stringify(await resolvePayload(server, scope, notification, options));
     if (Buffer.byteLength(payload) > 3993) throw new Error('Notification payload exceeds the Web Push size limit.');

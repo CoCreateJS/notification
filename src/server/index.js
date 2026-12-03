@@ -17,9 +17,18 @@
 
 import { initProcessor } from './processor.js';
 import { subscriptionFields } from './push.js';
+import { createNotifications } from './create.js';
 import { countUnseen } from './payload.js';
 
 let server = null;
+
+export { matchesWatch } from './create.js';
+
+/** Creates notifications for a trusted server event. */
+export async function create(data, options) {
+    if (!server) throw new Error('Notification service is not initialized.');
+    return createNotifications(server, data, options);
+}
 
 /**
  * Specifically registers client identifiers and associated active user pairings.
@@ -160,10 +169,10 @@ export async function init(serverInstance) {
         });
     }
 
-    return { execute, addUser, publicKey, subscription, unsubscribe, stop: processor.stop };
+    return { create: (data, options) => createNotifications(serverInstance, data, options), execute, addUser, publicKey, subscription, unsubscribe, stop: processor.stop };
 }
 
-export default { init };
+export default { init, create };
 
 /**
  * Simple HTML5 & JavaScript component add, update & remove values in element's notification from input, select or js api. Easily configured using HTML5 notification and/or JavaScript API.
