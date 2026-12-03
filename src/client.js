@@ -67,7 +67,7 @@ export async function handlePushPermission() {
             if (!subscription) {
                 // Request AST VAPID public key from the backend via WebSocket
                 const response = await socket.send({
-                    method: 'notification.publicKey'
+                    execute: 'notification.publicKey'
                 });
 
                 if (!response || !response.publicKey) {
@@ -90,7 +90,7 @@ export async function handlePushPermission() {
 
             // Store / update client subscription details on the server
             await socket.send({
-                method: 'notification.subscription',
+                execute: 'notification.subscription',
                 subscription: serializedSubscription
             });
 
@@ -101,7 +101,7 @@ export async function handlePushPermission() {
                 const newSubscription = event.newSubscription || await registration.pushManager.getSubscription();
                 if (newSubscription) {
                     socket.send({
-                        method: 'notification.subscription',
+                        execute: 'notification.subscription',
                         subscription: newSubscription.toJSON()
                     });
                 }
@@ -136,7 +136,7 @@ export async function unsubscribePush() {
             await subscription.unsubscribe();
 
             await socket.send({
-                method: 'notification.unsubscribe',
+                execute: 'notification.unsubscribe',
                 subscription: serializedSubscription
             });
 

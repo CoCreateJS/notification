@@ -30,7 +30,7 @@ const subscriptions = new Map();
 export function addUser(data) {
     if (server && server.db) {
         server.db.execute({
-            method: 'db.object.update',
+            execute: 'db.object.update',
             host: data.host,
             array: 'clients',
             filter: { query: { _id: data.clientId }, limit: 1 },
@@ -116,7 +116,7 @@ export async function subscription(data) {
         } else {
             if (server && server.db) {
                 newKeys = await server.db.execute({
-                    method: 'db.object.read',
+                    execute: 'db.object.read',
                     host: data.host,
                     array: 'clients',
                     organizationId: data.organizationId,
@@ -146,7 +146,7 @@ export async function subscription(data) {
         const vapidResult = createVapidHeaders(data.subscription.endpoint, vapidDetails);
 
         server.db.execute({
-            method: 'db.object.update',
+            execute: 'db.object.update',
             host: data.host,
             array: 'clients',
             organizationId: data.organizationId,
