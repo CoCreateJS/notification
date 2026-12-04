@@ -1,3 +1,27 @@
+# [3.0.0](https://github.com/CoCreateJS/notification/compare/v2.0.3...v3.0.0) (2026-12-04)
+
+
+* feat!: use camelCase identity fields ([216709f](https://github.com/CoCreateJS/notification/commit/216709f851100e7b15742f003e9f1552338ebbce))
+
+
+### Bug Fixes
+
+* align CRUD methods with DB namespace ([7aa45b0](https://github.com/CoCreateJS/notification/commit/7aa45b093c5d5838add68753ba539c1053e91b5f))
+* **notification:** use platform organizationId ([a5bc9a5](https://github.com/CoCreateJS/notification/commit/a5bc9a5e2e872c5eb2a7f07ebe8da0bfd31a9953))
+* register notifications on the server event interface ([380de40](https://github.com/CoCreateJS/notification/commit/380de4071e04599aa9cae97c33a2e95c176e4d73))
+* standardize execute database payloads ([366eac9](https://github.com/CoCreateJS/notification/commit/366eac910ff91039fbbe34e46191b4d4feb7aa35))
+
+
+### Features
+
+* create notifications from client watch subscriptions ([f596ae1](https://github.com/CoCreateJS/notification/commit/f596ae179ced8e8d3e17cab06d8095ee07b6ab08))
+* **notification:** unify browser and server notification processing ([190c8c6](https://github.com/CoCreateJS/notification/commit/190c8c674a30f6e55ed9b2a01eced64eb10f4cd4))
+
+
+### BREAKING CHANGES
+
+* Replace organization_id and user_id contracts with organizationId and userId.
+
 ## [2.0.3](https://github.com/CoCreateJS/notification/compare/v2.0.2...v2.0.3) (2026-11-07)
 
 
