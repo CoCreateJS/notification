@@ -56,7 +56,7 @@ export async function createNotifications(server, data, { broadcastOrganizationI
     const query = broadcast ? {} : candidateQuery(data);
     if (!query) return [];
 
-    const platform = { organizationId: server.organizationId ?? server.uuid, host: server.host };
+    const platform = { organizationId: server.organizationId, host: server.host };
     const [organization] = await db(server, platform, 'organizations', 'read', {
         filter: { query: { uuid: organizationId }, limit: 1 }
     });

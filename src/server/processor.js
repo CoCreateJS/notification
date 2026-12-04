@@ -21,7 +21,7 @@ const absent = field => ({ $or: [{ [field]: null }, { [field]: { $exists: false 
 const order = [{ key: 'uuid', direction: 'asc' }];
 
 async function* scopes(server) {
-    const organizationId = server.organizationId ?? server.uuid;
+    const { organizationId } = server;
     const platform = { organizationId, host: server.host };
     const storage = server.db.config?.storage ?? 'production';
     const database = server.db.config?.database ?? 'app';
