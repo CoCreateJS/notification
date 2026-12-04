@@ -37,7 +37,7 @@
   },
   "homepage": "https://CoCreateJS.com/docs/notification",
   "funding": {
-    "type": "GitHub Sponsors \u2764",
+    "type": "GitHub Sponsors ❤",
     "url": "https://github.com/sponsors/CoCreateJS"
   },
   "type": "module",
@@ -55,13 +55,13 @@
     "./service-worker": "./src/client/service-worker.js"
   },
   "dependencies": {
-    "@cocreate/actions": "^2.0.1",
+    "@cocreate/actions": "^2.0.2",
     "@cocreate/local-storage": "^2.0.2",
-    "@cocreate/socket": "^3.0.0",
+    "@cocreate/socket": "^3.0.1",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@cocreate/webpack": "^2",
+    "@cocreate/webpack": "^2.0.2",
     "css-loader": "^7",
     "esbuild-loader": "^4",
     "mini-css-extract-plugin": "^2",
