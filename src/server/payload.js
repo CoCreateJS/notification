@@ -63,8 +63,8 @@ export async function resolveContent(server, scope, notification, options = {}, 
     const workflow = configured?.workflow ?? options.workflow;
     if (workflow) {
         const reply = await server.workflow.execute({
-            ...scope, execute: `workflow.${workflow}`, userId,
-            notificationId: uuid, reference, presentation: content
+            ...scope, execute: `workflow.${workflow}`,
+            [workflow]: { userId, notificationId: uuid, reference, presentation: content }
         }, { send: false });
         if (reply?.error?.length || reply?.success === false)
             throw new Error('Notification presentation workflow failed.');

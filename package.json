@@ -57,7 +57,7 @@
   "dependencies": {
     "@cocreate/actions": "^2.0.2",
     "@cocreate/local-storage": "^2.0.2",
-    "@cocreate/socket": "^3.0.1",
+    "@cocreate/socket": "^4.0.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
