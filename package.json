@@ -1,21 +1,26 @@
 {
   "name": "@cocreate/notification",
   "version": "3.0.0",
-  "description": "Simple HTML5 & JavaScript component add, update & remove values in element's notification from input, select or js api. Easily configured using HTML5 notification and/or JavaScript API.",
+  "description": "Cross-platform notifications for declarative browser interfaces, real-time notification state and tenant-scoped Web Push delivery, with socket integration for application events.",
   "keywords": [
-    "cocreate",
-    "no-code-framework",
     "cocreatejs",
-    "cocreatejs-component",
-    "cocreate-framework",
-    "no-code",
-    "low-code",
+    "javascript",
+    "browser",
+    "notifications",
+    "html",
+    "declarative",
     "realtime",
-    "realtime-framework",
-    "collaboration",
-    "shared-editing",
-    "html5-framework",
-    "javascript-framework"
+    "socket",
+    "application-ui",
+    "web-push",
+    "notifications-api",
+    "service-worker",
+    "web-notifications",
+    "push-notifications",
+    "push-api",
+    "notification-delivery",
+    "tenant-scoped",
+    "in-app-notifications"
   ],
   "publishConfig": {
     "access": "public"
@@ -56,7 +61,6 @@
   },
   "dependencies": {
     "@cocreate/actions": "^2.0.2",
-    "@cocreate/local-storage": "^2.0.2",
     "@cocreate/socket": "^4.0.0",
     "web-push": "^4.0.0"
   },
