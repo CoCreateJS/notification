@@ -156,18 +156,12 @@ async function execute(data, { send = false } = {}) {
  * @environment server
  */
 export async function init(serverInstance) {
-    if (!serverInstance?.db?.execute || typeof serverInstance.on !== 'function') {
-        throw new Error('[@cocreate/notification] init requires a server with db.execute() and on().');
+    if (!serverInstance?.db?.execute) {
+        throw new Error('[@cocreate/notification] init requires a server with db.execute().');
     }
 
     server = serverInstance;
     const processor = await initProcessor(server);
-    for (const name of handlers.keys()) {
-        server.on(name, data => {
-            void execute({ ...data, execute: name }, { send: name === 'notification.publicKey' })
-                .catch(error => console.error('[@cocreate/notification] Socket response failed:', error.message));
-        });
-    }
 
     return { create: (data, options) => createNotifications(serverInstance, data, options), execute, addUser, publicKey, subscription, unsubscribe, stop: processor.stop };
 }
