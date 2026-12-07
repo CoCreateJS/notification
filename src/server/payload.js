@@ -18,14 +18,8 @@ export async function authorizedRead(server, scope, userId, array, uuid) {
         ...scope, execute: 'db.object.read', array, userId,
         filter: { query: uuid ? { uuid } : {}, limit: 1 }
     };
-    let authorized;
-    try {
-        authorized = await server.authorize.request(request, userId);
-    } catch (error) {
-        if (error.code === 'AUTHORIZATION_DENIED') return { allowed: false };
-        throw error;
-    }
-    if (!authorized || authorized.storage !== scope.storage || authorized.database !== scope.database)
+    const authorized = await server.authorize.request(request);
+    if (authorized.authorize !== true || authorized.storage !== scope.storage || authorized.database !== scope.database)
         return { allowed: false };
     const filter = authorized.filter;
     if (!uuid) return { allowed: !Object.keys(filter?.query ?? {}).length && !filter?.search };
