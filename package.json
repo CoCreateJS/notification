@@ -12,7 +12,6 @@
     "realtime",
     "socket",
     "application-ui",
-    "web-push",
     "notifications-api",
     "service-worker",
     "web-notifications",
@@ -61,8 +60,7 @@
   },
   "dependencies": {
     "@cocreate/actions": "^2.0.2",
-    "@cocreate/socket": "^4.0.0",
-    "web-push": "^4.0.0"
+    "@cocreate/socket": "^4.0.0"
   },
   "devDependencies": {
     "@cocreate/webpack": "^2.0.2",

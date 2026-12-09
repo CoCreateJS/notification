@@ -1,4 +1,3 @@
-import { encrypt } from 'web-push';
 import { clientUser } from './create.js';
 import { resolvePayload } from './payload.js';
 
@@ -30,7 +29,7 @@ async function sendPush(server, client, scope, payload, options, signal) {
         subject: options.subject ?? `https://${host}`,
         expiration: Math.floor(Date.now() / 1_000) + 300
     }, key.key.privateKey);
-    const { cipherText } = encrypt(client.keys.p256dh, client.keys.auth, payload, 'aes128gcm');
+    const cipherText = server.kms.security.encryptWebPush(client.keys.p256dh, client.keys.auth, payload);
     const response = await fetch(url, {
         method: 'POST', body: cipherText, signal, redirect: 'error',
         headers: { Authorization: authorization, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '300' }
