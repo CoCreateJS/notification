@@ -156,6 +156,7 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     const retryAt = attempts + 1 < limit ? iso(Date.parse(now) + backoff) : null;
 
     let result = false;
+    let providerRetryAt = 0;
     try {
         const attemptSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
         result = await handler({
@@ -166,9 +167,12 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
                 if (!(await update(read, record.uuid, owns, { 'push.clients': targets })).length)
                     throw new Error('Notification attempt is no longer active.');
             },
-            async saveAccepted(accepted) {
+            deferRetry(time) {
+                providerRetryAt = Math.max(providerRetryAt, time);
+            },
+            async saveAccepted(accepted, failed) {
                 attemptSignal.throwIfAborted();
-                if (!(await update(read, record.uuid, owns, { [`${channel}.accepted`]: accepted })).length)
+                if (!(await update(read, record.uuid, owns, { [`${channel}.accepted`]: accepted, [`${channel}.failed`]: failed })).length)
                     throw new Error('Notification attempt is no longer active.');
             }
         });
@@ -180,11 +184,12 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     const finished = Date.now();
     const unfinishedTargets = result === false && Array.isArray(previous.clients);
     const status = typeof result === 'string' ? result : result ? 'delivered' : retryAt || unfinishedTargets ? 'retry' : 'failed';
-    const next = status === 'retry' ? iso(finished + backoff) : null;
+    const backoffAt = Array.isArray(previous.clients) && retryAt ? Date.parse(retryAt) : finished + backoff;
+    const next = status === 'retry' ? iso(Math.max(providerRetryAt, backoffAt)) : null;
     await update(read, record.uuid, owns, {
         [`${channel}.status`]: status,
         [`${channel}.on`]: iso(finished),
-        [`${channel}.next`]: status === 'retry' && Array.isArray(previous.clients) ? retryAt ?? next : next
+        [`${channel}.next`]: next
     }, { [`${channel}.attemptId`]: true });
 }
 
