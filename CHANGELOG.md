@@ -1,3 +1,12 @@
+## [3.0.1](https://github.com/CoCreateJS/notification/compare/v3.0.0...v3.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* handle Web Push delivery failures and retries ([604f0aa](https://github.com/CoCreateJS/notification/commit/604f0aab2f9639911d34e1de67758383a68769ed))
+* update dependencies and release automation ([82658f5](https://github.com/CoCreateJS/notification/commit/82658f5db8ae600e19616ef8d71c50b8aab9b43b))
+* update server payload metadata ([a9d5ad4](https://github.com/CoCreateJS/notification/commit/a9d5ad4938fbe530d43f815e689a38c140b51d03))
+
 # [3.0.0](https://github.com/CoCreateJS/notification/compare/v2.0.3...v3.0.0) (2026-12-04)
 
 

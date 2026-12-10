@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/notification",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Cross-platform notifications for declarative browser interfaces, real-time notification state and tenant-scoped Web Push delivery, with socket integration for application events.",
   "keywords": [
     "cocreatejs",
