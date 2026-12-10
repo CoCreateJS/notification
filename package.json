@@ -59,11 +59,11 @@
     "./service-worker": "./src/client/service-worker.js"
   },
   "dependencies": {
-    "@cocreate/actions": "^2.0.2",
+    "@cocreate/actions": "^3.0.0",
     "@cocreate/socket": "^4.0.0"
   },
   "devDependencies": {
-    "@cocreate/webpack": "^2.0.2",
+    "@cocreate/webpack": "^3.0.0",
     "css-loader": "^7",
     "esbuild-loader": "^4",
     "mini-css-extract-plugin": "^2",
