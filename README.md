@@ -32,7 +32,7 @@ Use `native.show(content, { onClick, onClose })` for a page notification and cal
 
 `push` exposes support detection, permission state, subscription lookup, serialization, renewal, synchronization and unsubscription. The existing `notification.subscribe` and `notification.unsubscribe` actions use the CoCreate socket API. The page reconciles existing subscriptions and opt-in state on reconnect, focus and worker changes. Subscription renewal compares the browser's VAPID public key and expiration with the current managed key.
 
-`badge.setBadge(count)`, `badge.clearBadge()` and `badge.refreshBadge(send)` use the browser's Badging API where available. Pages refresh the authenticated recipient's unseen count after notification CRUD broadcasts, on reconnect and while visible. Received push payloads also carry the count computed at submission time.
+`badge.setBadge(count)`, `badge.clearBadge()` and `badge.refreshBadge(send)` use the browser's Badging API where available. Call `badge.setBadge()` for an attention dot, pass a positive integer for a numeric badge, or pass zero to clear it. Automatic refreshes use the unseen notification count and clear the badge when that count reaches zero. Badging is integrated into this package; a separate `@cocreate/badging` dependency is not required. Pages refresh the authenticated recipient's unseen count after notification CRUD broadcasts, on reconnect and while visible. Received push payloads also carry the count computed at submission time.
 
 ### Compose a worker
 
