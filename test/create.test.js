@@ -46,12 +46,12 @@ test('creation qualifies clients, groups users and persists resolved records in 
             if (input.execute === 'notification.broadcast') {
                 assert.equal(userId, 'actor');
                 if (!allowBroadcast) throw Object.assign(new Error('Broadcast denied'), { code: 'AUTHORIZATION_DENIED' });
-                return input;
+                return true;
             }
             assert.equal(input.database, 'accounting');
             if (userId === 'denied') throw Object.assign(new Error('Denied'), { code: 'AUTHORIZATION_DENIED' });
             if (userId === 'filtered') input.filter.query = { visible: false };
-            return input;
+            return true;
         } },
         db: { async execute(input) {
             requests.push(input);

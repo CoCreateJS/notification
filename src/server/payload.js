@@ -19,9 +19,9 @@ export async function authorizedRead(server, scope, userId, array, uuid) {
         filter: { query: uuid ? { uuid } : {}, limit: 1 }
     };
     const authorized = await server.authorize.request(request);
-    if (authorized.authorize !== true || authorized.storage !== scope.storage || authorized.database !== scope.database)
+    if (authorized !== true || request.storage !== scope.storage || request.database !== scope.database)
         return { allowed: false };
-    const filter = authorized.filter;
+    const filter = request.filter;
     if (!uuid) return { allowed: !Object.keys(filter?.query ?? {}).length && !filter?.search };
     const [record] = await db(server, scope, array, 'read', {
         filter: { ...filter, isFilter: true, query: { $and: [{ uuid }, filter?.query ?? {}] }, limit: 1 }

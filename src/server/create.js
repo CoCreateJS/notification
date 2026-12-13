@@ -51,8 +51,8 @@ export async function createNotifications(server, data, { broadcastOrganizationI
     const broadcast = broadcastOrganizationId === organizationId;
     if (broadcast) {
         if (!server.authorize?.request) throw new Error('Broadcast authorization is unavailable.');
-        const authorization = await server.authorize.request({ ...scope, userId: actorUserId, execute: 'notification.broadcast' });
-        if (authorization.authorize !== true) throw Object.assign(new Error('Broadcast is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+        const authorization = { ...scope, userId: actorUserId, execute: 'notification.broadcast' };
+        if (!await server.authorize.request(authorization)) throw Object.assign(new Error('Broadcast is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
     }
     const query = broadcast ? {} : candidateQuery(data);
     if (!query) return [];

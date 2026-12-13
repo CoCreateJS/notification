@@ -117,7 +117,8 @@ test('server resolves both payload shapes, recipient scope and trusted presentat
     const server = {
         authorize: { async request(input, userId) {
             assert.equal(userId, 'recipient');
-            return { ...input, filter: { query: { authorized: true } } };
+            input.filter = { query: { authorized: true } };
+            return true;
         } },
         db: { async execute(input) {
             queries.push(input);
