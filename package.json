@@ -59,8 +59,8 @@
     "./service-worker": "./src/client/service-worker.js"
   },
   "dependencies": {
-    "@cocreate/actions": "^3.0.2",
-    "@cocreate/socket": "^4.1.2"
+    "@cocreate/socket": "^4.1.2",
+    "@cocreate/elements": "^3.1.1"
   },
   "devDependencies": {
     "@cocreate/webpack": "^3.0.2",

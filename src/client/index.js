@@ -1,5 +1,5 @@
 import { SocketClient as socket } from '@cocreate/socket';
-import actions from '@cocreate/actions';
+import { actions } from "@cocreate/elements";
 import * as native from './notification.js';
 import * as push from './push.js';
 import * as badge from './badge.js';
